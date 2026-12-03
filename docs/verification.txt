@@ -1,0 +1,35 @@
+$ PATH=/workspace/nextwork-portfolio/.venv/bin:$PATH TF_PLUGIN_CACHE_DIR=/workspace/nextwork-portfolio/tf-plugin-cache ./local-test.sh
+
+Success! The configuration is valid.
+
+Apply complete! Resources: 19 added, 0 changed, 0 destroyed.
+flow_log_id = "fl-90c76c86528c0876c"
+instance_private_ips = {
+  "1" = "10.1.0.4"
+  "2" = "10.2.0.4"
+}
+log_group = "NextWorkVPCFlowLogsGroup"
+peering_id = "pcx-a340e5719b75c9141"
+subnet_ids = {
+  "1" = "subnet-f58f1a8f7b4a1b3a2"
+  "2" = "subnet-68c1e01346e68f41b"
+}
+vpc_ids = {
+  "1" = "vpc-d3ea597fccff7e2d8"
+  "2" = "vpc-85ac96c94915dbc49"
+}
+PASS: peering connection is active (active)
+PASS: peering links VPC 1 and VPC 2
+PASS: VPC 1 routes 10.2.0.0/16 via the peering connection
+PASS: VPC 2 routes 10.1.0.0/16 via the peering connection
+PASS: instance 1 IP is inside VPC 1
+PASS: instance 2 IP is inside VPC 2
+PASS: flow log captures ALL traffic for VPC 1
+PASS: flow log delivers to the CloudWatch log group (arn:aws:logs:us-east-1:123456789012:log-group:NextWorkVPCFlowLogsGroup)
+PASS: IAM policy scoped to the flow-log group only
+PASS: analyzer parses sample records (NODATA skipped) (8)
+PASS: analyzer finds 3 rejected probes (RDP/telnet) ([(('TCP', '3389'), 2), (('TCP', '23'), 1)])
+PASS: analyzer sees accepted ICMP from the peer VPC
+ALL 12 CHECKS PASSED
+
+[exit code 0]

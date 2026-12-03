@@ -1,0 +1,167 @@
+=== REAL AWS RUN: nextwork-vpc-monitoring-with-flow-logs  2026-12-02 20:59 CST  region us-east-1 ===
+AMI (AL2023 latest via SSM): ami-000d209a4fc9822c4
+$ terraform init -input=false -no-color
+Initializing the backend...
+Initializing provider plugins...
+- Reusing previous version of hashicorp/archive from the dependency lock file
+- Reusing previous version of hashicorp/aws from the dependency lock file
+- Reusing previous version of hashicorp/random from the dependency lock file
+- Using hashicorp/aws v5.100.0 from the shared cache directory
+- Using hashicorp/random v3.9.1 from the shared cache directory
+- Using hashicorp/archive v2.8.1 from the shared cache directory
+Terraform has been successfully initialized!
+$ terraform apply -auto-approve -input=false -no-color -var ami_id=ami-000d209a4fc9822c4 -var project_tag=nextwork-vpc-monitoring-with-flow-logs
+aws_vpc.v["2"]: Creating...
+aws_cloudwatch_log_group.flow: Creating...
+aws_vpc.v["1"]: Creating...
+aws_iam_role.flow: Creating...
+aws_cloudwatch_log_group.flow: Creation complete after 0s [id=NextWorkVPCFlowLogsGroup]
+aws_iam_role.flow: Creation complete after 0s [id=NextWorkVPCFlowLogsRole]
+aws_iam_role_policy.flow: Creating...
+aws_iam_role_policy.flow: Creation complete after 0s [id=NextWorkVPCFlowLogsRole:NextWorkVPCFlowLogsPolicy]
+aws_vpc.v["2"]: Creation complete after 11s [id=vpc-0cd73b976be9eb6dd]
+aws_vpc.v["1"]: Creation complete after 11s [id=vpc-067694d41572df4f6]
+aws_subnet.pub["1"]: Creating...
+aws_internet_gateway.igw["2"]: Creating...
+aws_internet_gateway.igw["1"]: Creating...
+aws_vpc_peering_connection.p: Creating...
+aws_flow_log.vpc1: Creating...
+aws_security_group.sg["2"]: Creating...
+aws_subnet.pub["2"]: Creating...
+aws_security_group.sg["1"]: Creating...
+aws_flow_log.vpc1: Creation complete after 1s [id=fl-0754ad47d1944d9a5]
+aws_internet_gateway.igw["2"]: Creation complete after 1s [id=igw-0592e7b79f9aaa819]
+aws_internet_gateway.igw["1"]: Creation complete after 1s [id=igw-03390d1c43f56803b]
+aws_vpc_peering_connection.p: Creation complete after 2s [id=pcx-0e5b999df91945aaf]
+aws_route_table.rt["2"]: Creating...
+aws_route_table.rt["1"]: Creating...
+aws_security_group.sg["2"]: Creation complete after 2s [id=sg-079fc1bebfbb976e2]
+aws_security_group.sg["1"]: Creation complete after 2s [id=sg-02aec14c5e24e3521]
+aws_route_table.rt["2"]: Creation complete after 2s [id=rtb-04de69bd70c68d683]
+aws_route_table.rt["1"]: Creation complete after 2s [id=rtb-067079a8b72d00137]
+aws_subnet.pub["1"]: Creation complete after 12s [id=subnet-0da62bc69c0e3cad8]
+aws_subnet.pub["2"]: Creation complete after 11s [id=subnet-04ce99e10334e4138]
+aws_route_table_association.a["1"]: Creating...
+aws_route_table_association.a["2"]: Creating...
+aws_instance.i["1"]: Creating...
+aws_instance.i["2"]: Creating...
+aws_route_table_association.a["1"]: Creation complete after 0s [id=rtbassoc-01c7d4ecae1c8d13b]
+aws_route_table_association.a["2"]: Creation complete after 2s [id=rtbassoc-04ffba22cc87045e7]
+aws_instance.i["1"]: Creation complete after 13s [id=i-0928dbdae2330ca83]
+aws_instance.i["2"]: Creation complete after 13s [id=i-0cb419ec577e41b4d]
+Apply complete! Resources: 19 added, 0 changed, 0 destroyed.
+Outputs:
+flow_log_id = "fl-0754ad47d1944d9a5"
+instance_private_ips = {
+}
+log_group = "NextWorkVPCFlowLogsGroup"
+peering_id = "pcx-0e5b999df91945aaf"
+subnet_ids = {
+}
+vpc_ids = {
+}
+$ terraform output -no-color
+flow_log_id = "fl-0754ad47d1944d9a5"
+instance_private_ips = {
+}
+log_group = "NextWorkVPCFlowLogsGroup"
+peering_id = "pcx-0e5b999df91945aaf"
+subnet_ids = {
+}
+vpc_ids = {
+}
+$ python3 checks.py
+PASS: peering connection is active (active)
+PASS: peering links VPC 1 and VPC 2
+PASS: VPC 1 routes 10.2.0.0/16 via the peering connection
+PASS: VPC 2 routes 10.1.0.0/16 via the peering connection
+PASS: instance 1 IP is inside VPC 1
+PASS: instance 2 IP is inside VPC 2
+PASS: flow log captures ALL traffic for VPC 1
+PASS: flow log delivers to the CloudWatch log group (arn:aws:logs:us-east-1:<ACCOUNT_ID>:log-group:NextWorkVPCFlowLogsGroup)
+PASS: IAM policy scoped to the flow-log group only
+PASS: analyzer parses sample records (NODATA skipped) (8)
+PASS: analyzer finds 3 rejected probes (RDP/telnet) ([(('TCP', '3389'), 2), (('TCP', '23'), 1)])
+PASS: analyzer sees accepted ICMP from the peer VPC
+ALL 12 CHECKS PASSED
+$ ./real-extra.sh
+--- peering connection status
+active	10.1.0.0/16	10.2.0.0/16
+--- from VPC 1 instance: ping VPC 2 instance private IP 10.2.0.133
+ip-10-1-0-253.ec2.internal
+4 packets transmitted, 4 received, 0% packet loss, time 3067ms
+rtt min/avg/max/mdev = 0.368/0.963/2.706/1.006 ms
+--- generate some extra traffic (a few more pings + a rejected probe on port 3389 from the internet side)
+done
+--- waiting for flow-log records in CloudWatch log group NextWorkVPCFlowLogsGroup (aggregation interval 60s)
+records fetched: 32
+--- sample of real records
+--- analyze_flow_logs.py on the REAL records
+records              32
+top_talkers          [('10.1.0.253', 4765), ('100.63.197.102', 3977), ('44.216.198.102', 284), ('13.217.79.129', 232), ('3.87.127.143', 76)]
+rejected             18
+rejected_by_port     [(('TCP', '9554'), 1), (('TCP', '48810'), 1), (('TCP', '17000'), 1), (('TCP', '10086'), 1), (('TCP', '63107'), 1)]
+from_peer_vpc        0
+peer_icmp_accepted   0
+=== checks finished 21:03 CST ===
+=== TEARDOWN 2026-12-02 21:03 CST ===
+$ terraform destroy -auto-approve -input=false -no-color -var ami_id=ami-000d209a4fc9822c4 -var project_tag=nextwork-vpc-monitoring-with-flow-logs
+aws_route_table_association.a["2"]: Destroying... [id=rtbassoc-04ffba22cc87045e7]
+aws_route_table_association.a["1"]: Destroying... [id=rtbassoc-01c7d4ecae1c8d13b]
+aws_iam_role_policy.flow: Destroying... [id=NextWorkVPCFlowLogsRole:NextWorkVPCFlowLogsPolicy]
+aws_flow_log.vpc1: Destroying... [id=fl-0754ad47d1944d9a5]
+aws_instance.i["1"]: Destroying... [id=i-0928dbdae2330ca83]
+aws_instance.i["2"]: Destroying... [id=i-0cb419ec577e41b4d]
+aws_iam_role_policy.flow: Destruction complete after 0s
+aws_flow_log.vpc1: Destruction complete after 1s
+aws_cloudwatch_log_group.flow: Destroying... [id=NextWorkVPCFlowLogsGroup]
+aws_iam_role.flow: Destroying... [id=NextWorkVPCFlowLogsRole]
+aws_route_table_association.a["2"]: Destruction complete after 1s
+aws_cloudwatch_log_group.flow: Destruction complete after 0s
+aws_iam_role.flow: Destruction complete after 0s
+aws_route_table_association.a["1"]: Destruction complete after 14s
+aws_route_table.rt["1"]: Destroying... [id=rtb-067079a8b72d00137]
+aws_route_table.rt["2"]: Destroying... [id=rtb-04de69bd70c68d683]
+aws_instance.i["1"]: Destruction complete after 20s
+aws_instance.i["2"]: Destruction complete after 20s
+aws_subnet.pub["2"]: Destroying... [id=subnet-04ce99e10334e4138]
+aws_security_group.sg["2"]: Destroying... [id=sg-079fc1bebfbb976e2]
+aws_security_group.sg["1"]: Destroying... [id=sg-02aec14c5e24e3521]
+aws_subnet.pub["1"]: Destroying... [id=subnet-0da62bc69c0e3cad8]
+aws_subnet.pub["2"]: Destruction complete after 1s
+aws_subnet.pub["1"]: Destruction complete after 1s
+aws_security_group.sg["2"]: Destruction complete after 1s
+aws_security_group.sg["1"]: Destruction complete after 1s
+aws_route_table.rt["2"]: Destruction complete after 19s
+aws_route_table.rt["1"]: Destruction complete after 19s
+aws_internet_gateway.igw["1"]: Destroying... [id=igw-03390d1c43f56803b]
+aws_internet_gateway.igw["2"]: Destroying... [id=igw-0592e7b79f9aaa819]
+aws_vpc_peering_connection.p: Destroying... [id=pcx-0e5b999df91945aaf]
+aws_internet_gateway.igw["1"]: Destruction complete after 1s
+aws_internet_gateway.igw["2"]: Destruction complete after 1s
+aws_vpc_peering_connection.p: Destruction complete after 1s
+aws_vpc.v["1"]: Destroying... [id=vpc-067694d41572df4f6]
+aws_vpc.v["2"]: Destroying... [id=vpc-0cd73b976be9eb6dd]
+aws_vpc.v["1"]: Destruction complete after 0s
+aws_vpc.v["2"]: Destruction complete after 0s
+Destroy complete! Resources: 19 destroyed.
+$ terraform state list   (should be empty)
+$ aws resourcegroupstaggingapi get-resources --tag-filters Key=Project,Values=nextwork-vpc-monitoring-with-flow-logs
+arn:aws:ec2:us-east-1:<ACCOUNT_ID>:instance/i-0928dbdae2330ca83	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:instance/i-0cb419ec577e41b4d	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:volume/vol-0fdc25caa5a96c0a2	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:volume/vol-04a7b127147333c02	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:instance/i-0fc8a085cbe02c9bb	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:vpc-flow-log/fl-0754ad47d1944d9a5	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:volume/vol-0f0e39ed5d3d39efd	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:vpc-peering-connection/pcx-08f98c373a3a976b0	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:vpc-peering-connection/pcx-0e5b999df91945aaf	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:vpc-flow-log/fl-0c053cf84bb6dfac6	arn:aws:ec2:us-east-1:<ACCOUNT_ID>:instance/i-0926848b86aa68421
+(the tagging API can still list just-terminated instances/volumes for a while; direct checks below are authoritative)
+$ live EC2 instances / volumes / VPCs tagged Project=nextwork-vpc-monitoring-with-flow-logs (should be empty)
+=== teardown verified 21:04 CST ===
+
+=== APPENDIX: earlier run of the same stack, 2026-12-02 19:32-19:47 CST (interrupted while waiting, then torn down) ===
+In this clean re-run the analyzer started after only ~1 minute of records, before the peer pings were delivered.
+The earlier run waited longer and captured them (records pulled by hand, then the teardown finished: 19 destroyed):
+--- sample of real records between the peered VPCs
+2 <ACCOUNT_ID> eni-02a2b4377a72e8a45 10.2.0.228 10.1.0.201 0 0 1 10 840 1796261596 1796261630 ACCEPT OK
+2 <ACCOUNT_ID> eni-02a2b4377a72e8a45 10.1.0.201 10.2.0.228 0 0 1 10 840 1796261596 1796261630 ACCEPT OK
+2 <ACCOUNT_ID> eni-02a2b4377a72e8a45 10.2.0.228 10.1.0.201 0 0 1 4 336 1796261626 1796261654 ACCEPT OK
+--- analyze_flow_logs.py on the REAL records
+records              349
+rejected             217
+rejected_by_port     [(('TCP', '8080'), 4), (('TCP', '1554'), 4), (('TCP', '80'), 3), (('TCP', '3000'), 3), (('TCP', '8443'), 3)]
+from_peer_vpc        3
+peer_icmp_accepted   3
